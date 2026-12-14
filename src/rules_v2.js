@@ -43,6 +43,11 @@ const DEFAULT_RULE = {
   highlightWords: GLOBAL_KEY, // 高亮词汇
 };
 
+const MOBALYTICS_EDITOR =
+  "section[data-widgetid] .lexical-rich-text-content[data-lexical-editor=true][contenteditable=false]";
+const MOBALYTICS_SKIP =
+  "form, [role=textbox], [contenteditable=true], [data-testid*=comment i], [data-testid*=account i], [data-testid*=profile i]";
+
 const RULES_MAP = {
   // "www.google.com/search": {
   //   rootsSelector: `#rcnt`,
@@ -185,6 +190,62 @@ document.addEventListener('mouseup', (e) => {
   },
   "://liveuamap.com/": {
     rootsSelector: `.title`,
+  },
+  "://mobalytics.gg/": {
+    autoScan: "true",
+    ignoreSelector: `+ ${MOBALYTICS_EDITOR}, ${MOBALYTICS_SKIP}`,
+    keepSelector: "+ code, img, svg",
+    blockSelector: "+ [data-kt-moba-copy]",
+    // Lexical 会移除外部插入的译文。只在翻译期间显示只读正文的副本。
+    injectJs: `(() => {
+  if (location.hostname !== "mobalytics.gg" || document.ktMobaSync) return;
+  const editor = "${MOBALYTICS_EDITOR}";
+  const skip = "${MOBALYTICS_SKIP}, input, textarea, select, iframe, script, [data-kt-moba-copy]";
+  const copies = new Map();
+  let pending = false;
+
+  function sync() {
+    pending = false;
+    const active = document.querySelector(".kiss-translator-wrapper:not([data-kt-moba-copy] *)");
+    copies.forEach(({ copy, text }, source) => {
+      if (active && source.isConnected && source.matches(editor) &&
+          copy.previousElementSibling === source && !source.closest(skip) &&
+          !source.querySelector(skip) && source.textContent === text) return;
+      copy.remove();
+      source.hidden = false;
+      copies.delete(source);
+    });
+    if (!active) return;
+
+    document.querySelectorAll(editor).forEach(source => {
+      if (source.hidden || copies.has(source) || source.closest(skip) ||
+          source.querySelector(skip) || !source.textContent.trim()) return;
+      const copy = source.cloneNode(true);
+      copy.setAttribute("data-kt-moba-copy", "");
+      copy.style.whiteSpace = "pre-line";
+      copy.removeAttribute("data-lexical-editor");
+      copy.removeAttribute("contenteditable");
+      copy.removeAttribute("id");
+      copy.querySelectorAll("[id]").forEach(el => el.removeAttribute("id"));
+      copy.querySelectorAll("p, span").forEach(el => {
+        if (/^"[^"]+" +"[^"]*[|][^"]*"$/.test(el.textContent.trim())) el.translate = false;
+      });
+      copies.set(source, { copy, text: source.textContent });
+      source.after(copy);
+      source.hidden = true;
+    });
+  }
+
+  document.ktMobaSync = new MutationObserver(() => {
+    if (pending) return;
+    pending = true;
+    setTimeout(sync, 150);
+  });
+  document.ktMobaSync.observe(document.body, {
+    subtree: true, childList: true, characterData: true, attributeFilter: ["contenteditable"]
+  });
+  sync();
+})();`,
   },
   "://search.brave.com/ask": {
     ignoreSelector: `.ask-left, .ask-center-footer, #tap-input-field`,
