@@ -106,6 +106,14 @@
     "pattern": "://liveuamap.com/"
   },
   {
+    "autoScan": "true",
+    "ignoreSelector": "+ section[data-widgetid] .lexical-rich-text-content[data-lexical-editor=true][contenteditable=false], form, [role=textbox], [contenteditable=true], [data-testid*=comment i], [data-testid*=account i], [data-testid*=profile i]",
+    "keepSelector": "+ code, img, svg",
+    "blockSelector": "+ [data-kt-moba-copy]",
+    "injectJs": "(() => {\n  if (location.hostname !== \"mobalytics.gg\" || document.ktMobaSync) return;\n  const editor = \"section[data-widgetid] .lexical-rich-text-content[data-lexical-editor=true][contenteditable=false]\";\n  const skip = \"form, [role=textbox], [contenteditable=true], [data-testid*=comment i], [data-testid*=account i], [data-testid*=profile i], input, textarea, select, iframe, script, [data-kt-moba-copy]\";\n  const copies = new Map();\n  let pending = false;\n\n  function sync() {\n    pending = false;\n    const active = document.querySelector(\".kiss-translator-wrapper:not([data-kt-moba-copy] *)\");\n    copies.forEach(({ copy, text }, source) => {\n      if (active && source.isConnected && source.matches(editor) &&\n          copy.previousElementSibling === source && !source.closest(skip) &&\n          !source.querySelector(skip) && source.textContent === text) return;\n      copy.remove();\n      source.hidden = false;\n      copies.delete(source);\n    });\n    if (!active) return;\n\n    document.querySelectorAll(editor).forEach(source => {\n      if (source.hidden || copies.has(source) || source.closest(skip) ||\n          source.querySelector(skip) || !source.textContent.trim()) return;\n      const copy = source.cloneNode(true);\n      copy.setAttribute(\"data-kt-moba-copy\", \"\");\n      copy.style.whiteSpace = \"pre-line\";\n      copy.removeAttribute(\"data-lexical-editor\");\n      copy.removeAttribute(\"contenteditable\");\n      copy.removeAttribute(\"id\");\n      copy.querySelectorAll(\"[id]\").forEach(el => el.removeAttribute(\"id\"));\n      copy.querySelectorAll(\"p, span\").forEach(el => {\n        if (/^\"[^\"]+\" +\"[^\"]*[|][^\"]*\"$/.test(el.textContent.trim())) el.translate = false;\n      });\n      copies.set(source, { copy, text: source.textContent });\n      source.after(copy);\n      source.hidden = true;\n    });\n  }\n\n  document.ktMobaSync = new MutationObserver(() => {\n    if (pending) return;\n    pending = true;\n    setTimeout(sync, 150);\n  });\n  document.ktMobaSync.observe(document.body, {\n    subtree: true, childList: true, characterData: true, attributeFilter: [\"contenteditable\"]\n  });\n  sync();\n})();",
+    "pattern": "://mobalytics.gg/"
+  },
+  {
     "ignoreSelector": ".ask-left, .ask-center-footer, #tap-input-field",
     "pattern": "://search.brave.com/ask"
   }
