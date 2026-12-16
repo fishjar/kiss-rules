@@ -16,10 +16,10 @@
 - [默认开启] https://fishjar.github.io/kiss-rules/kiss-rules-on.json
 - [默认关闭] https://fishjar.github.io/kiss-rules/kiss-rules-off.json
 
-## 订阅更新后仍有内容漏译怎么办？
+## 更新訂閱後，仍有部分內容沒翻譯怎麼辦？
 
-以 X 长文为例，如果普通帖子可以翻译，但长文正文没有译文：
+以 X 長文為例，如果一般貼文能翻譯，但長文正文沒有譯文，可以依序檢查以下項目。
 
-1. 更新订阅并刷新文章页面。使用 v2 规则时，可在[默认订阅](https://fishjar.github.io/kiss-rules/kiss-rules_v2.json)中搜索 `https://x.com/`，查看最新的 `selector`。
-2. 打开站点规则编辑器，检查目标元素选择器。如果有个人规则，先备份，再与订阅规则对比，确认选择器能匹配正文段落。
-3. 用“选取元素”选中正文，预览翻译。确认正文有译文且没有重复翻译后，再保存修改。
+1. 更新訂閱並重新載入文章頁面。使用 v2 規則時，可在[預設訂閱](https://fishjar.github.io/kiss-rules/kiss-rules_v2.json)中搜尋 `https://x.com/`，查看最新的 `selector`。
+2. 開啟網站規則編輯器，檢查目標元素選擇器。如果有個人規則，先備份，再與訂閱規則比對，確認選擇器能選取正文段落。
+3. 使用「選取元素」選取正文中的一個段落，預覽翻譯結果。確認正文已有譯文且沒有重複翻譯後，再儲存變更。
