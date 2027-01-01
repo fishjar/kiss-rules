@@ -43,10 +43,19 @@ const DEFAULT_RULE = {
   highlightWords: GLOBAL_KEY, // 高亮词汇
 };
 
-const MOBALYTICS_EDITOR =
-  "section[data-widgetid] .lexical-rich-text-content[data-lexical-editor=true][contenteditable=false]";
+const MOBALYTICS_READONLY_EDITOR =
+  ".lexical-rich-text-content[data-lexical-editor=true][contenteditable=false]";
+const MOBALYTICS_EDITOR = `section[data-widgetid] ${MOBALYTICS_READONLY_EDITOR}`;
 const MOBALYTICS_SKIP =
   "form, [role=textbox], [contenteditable=true], [data-testid*=comment i], [data-testid*=account i], [data-testid*=profile i]";
+const MOBALYTICS_COMMENTS = "[data-testid=comment-widget-general]";
+const MOBALYTICS_BUILD_CONTENT = `:is(section[data-widgetid], ${MOBALYTICS_COMMENTS})`;
+const MOBALYTICS_TAB = "section[data-widgetid] [role=tab]";
+const MOBALYTICS_TAB_LABEL = ":is(div, span):not([aria-hidden=true])";
+const MOBALYTICS_BUILD_BUTTONS = [
+  `${MOBALYTICS_COMMENTS} button[type=button]:not(:has([contenteditable], input, textarea))`,
+  "section[data-widgetid] button[type=button]:not([role=tab]):not(:has(img, input, textarea, [contenteditable], [data-socket-skill-slug], [data-socket-gem-slug])):not(.lexical-rich-text-content *)",
+].join(", ");
 
 const RULES_MAP = {
   // "www.google.com/search": {
@@ -190,6 +199,51 @@ document.addEventListener('mouseup', (e) => {
   },
   "://liveuamap.com/": {
     rootsSelector: `.title`,
+  },
+  "://mobalytics.gg/poe-2/builds/": {
+    autoScan: "false",
+    hasRichText: "true",
+    selector: [
+      // Translate the wrapper so Lexical cannot remove the inserted translation.
+      `${MOBALYTICS_BUILD_CONTENT} div:has(> ${MOBALYTICS_READONLY_EDITOR})`,
+      "h1",
+      "section[data-widgetid] header h2",
+      "a[data-toc-anchor]",
+      `${MOBALYTICS_TAB} > ${MOBALYTICS_TAB_LABEL}`,
+      `${MOBALYTICS_TAB}:not(:has(> ${MOBALYTICS_TAB_LABEL}))`,
+      "section[data-widgetid] :is(label, [role=radio]) :is(span, div):not(:has(*)):not(.lexical-rich-text-content *)",
+      "[data-socket-skill-slug] [data-tippy-trigger-hover] > div > p:first-child",
+      "[data-socket-skill-slug] [data-tippy-trigger-hover] > div > div > p:not(:has(*))",
+      "[data-socket-gem-slug] > div:last-child:not(:has(img, svg))",
+      "body > [data-tippy-root] > div > div :is(h2, h3, h4, h5, h6, p, li, div):not(:has(div, p, h1, h2, h3, h4, h5, h6, ul, ol, li, img, svg, a, button))",
+      "body > [data-tippy-root] > div > div :is(div, li):has(> :is(div, p, img, svg, a)) > :is(span, a, strong, b):not(:has(*))",
+      MOBALYTICS_BUILD_BUTTONS,
+    ].join(", "),
+    ignoreSelector: [
+      "- button",
+      "nav",
+      `+ button:not(${MOBALYTICS_BUILD_BUTTONS}, ${MOBALYTICS_TAB})`,
+      "nav:not(:has(a[data-toc-anchor]))",
+      "form, input, textarea, [contenteditable=true], [role=textbox], canvas",
+      "[data-testid*=account i], [data-testid*=profile i], [data-testid*=username i], [data-testid*=avatar i], [data-testid*=author i]",
+      'a[href*="/profile/"], a[href*="/profile?"]',
+    ].join(", "),
+    keepSelector: "+ code, img, svg, [data-testid=static-data-widget]",
+    selectStyle: "/* Keep the native dimensions of build controls. */",
+    injectCss: `
+${MOBALYTICS_BUILD_CONTENT} ${MOBALYTICS_READONLY_EDITOR}:not(.kiss-translator-inner *) {
+  display: inline-block !important;
+  inline-size: 100%;
+  vertical-align: top;
+}
+.kiss-translator-inner:has(> ${MOBALYTICS_READONLY_EDITOR}) {
+  font: inherit;
+  color: inherit;
+}
+${MOBALYTICS_TAB} :is(.kiss-translator-wrapper, .kiss-translator-inner) {
+  color: inherit;
+  font: inherit;
+}`,
   },
   "://mobalytics.gg/": {
     autoScan: "true",
